@@ -670,7 +670,9 @@ export const handler: APIGatewayProxyHandlerV2 = async event => {
   const challenge = `Bearer resource_metadata="${RESOURCE_METADATA}"`;
   if (!auth) {
     return reply(401, rpcErr(null, -32001, "An MCP access token is required"), {
-      "www-authenticate": `${challenge}, scope="${READ_SCOPE}"`,
+      // Clients request the scope named here. Naming only the read scope hides the
+      // publishing tools from tools/list, so a client never reaches the 403 that asks for more.
+      "www-authenticate": `${challenge}, scope="${READ_SCOPE} ${WRITE_SCOPE}"`,
     });
   }
 

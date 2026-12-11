@@ -184,8 +184,8 @@ Existing per-site daily totals and referrer domains remain available. Source and
 
 Use the stack's `McpUrl` output as the Streamable HTTP endpoint. Sign in through the email-link OAuth flow and start with `list_accounts`. Choose the publishing identity explicitly for each tool call.
 
-- `mcp:read` is the default grant for account and analytics tools.
-- Request `mcp:read mcp:tools` to also authorize publishing and record deletion. The OAuth consent screen displays those permissions.
+- The server asks connecting clients for `mcp:read mcp:tools`, which authorizes the account and analytics tools plus publishing and record deletion. The OAuth consent screen displays those permissions.
+- A client that requests `mcp:read` alone, or no scope, receives a read-only grant and a tool list without the publishing tools.
 
 The authorization server advertises S256 PKCE at `/.well-known/oauth-authorization-server/mcp`. The protected resource document is at `/.well-known/oauth-protected-resource/mcp`. These routes belong to MCP. The AT Protocol authorization flow keeps its own discovery endpoints.
 

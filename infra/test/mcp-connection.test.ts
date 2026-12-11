@@ -108,7 +108,9 @@ describe("MCP OAuth and transport", () => {
   it("issues a read-only MCP token and keeps browser and MCP sessions separate", async () => {
     const authorization = await authorize();
     const web = await mintJwt(account);
-    expect((await rpc(web, "tools/list")).statusCode).toBe(401);
+    const unauthenticated = await rpc(web, "tools/list");
+    expect(unauthenticated.statusCode).toBe(401);
+    expect(unauthenticated.headers?.["www-authenticate"]).toContain('scope="mcp:read mcp:tools"');
     const grant = await token(authorization);
     expect(grant.statusCode).toBe(200);
     const access = json(grant).access_token;
