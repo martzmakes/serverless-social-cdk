@@ -23,7 +23,10 @@ export class McpToolError extends Error {
       | 'uri_mismatch' // reserved for T8
       | 'not_found' // reserved for T8; also get_page_views: slug not in the index
       | 'invalid_days' // get_page_views
-      | 'invalid_slug', // get_page_views
+      | 'invalid_slug' // get_page_views
+      | 'invalid_input' // search_posts: detail = {field, message}
+      | 'upstream_error' // search_posts: the Bluesky AppView answered non-2xx or not at all
+      | 'rate_limited', // search_posts: AppView 429; detail carries retry_after_seconds
     public detail?: unknown,
   ) {
     super(code)
