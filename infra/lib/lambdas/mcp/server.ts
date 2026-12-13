@@ -45,6 +45,7 @@ import {
   deleteRecordTool,
   type DeleteRecordInput,
 } from "./tools/delete-record";
+import { searchPostsTool, type SearchPostsInput } from "./tools/search-posts";
 import { McpToolError } from "./tools/lib/mcp-tool-error";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -83,6 +84,8 @@ function widgetUiMeta(resourceUri: string) {
 // ---------------------------------------------------------------------------
 
 const WRITE_TOOLS = new Set(["create_post", "create_longform", "delete_record"]);
+// Read-only tools that reach outside this deployment (the Bluesky AppView).
+const OPEN_WORLD_READS = new Set(["list_post_engagement", "search_posts"]);
 
 const TOOLS = [
   {
@@ -142,6 +145,37 @@ const TOOLS = [
               },
             },
           },
+        },
+      },
+    },
+  },
+  {
+    name: "search_posts",
+    description:
+      "Searches public Bluesky posts (app.bsky.feed.searchPosts), signed in as one of " +
+      "the caller's accounts. Read-only. 'q' takes Bluesky search syntax (quoted phrases, " +
+      "from:handle, mentions:handle, #tag, domain:example.com, lang:en). Posts written by " +
+      "the searching account are left out. Returns {account, posts, cursor, " +
+      "excludedOwnPosts}; pass 'cursor' back for the next page. To reply to a result with " +
+      "create_post, set reply_to.parent_uri/parent_cid to the post's uri/cid, and " +
+      "reply_to.root_uri/root_cid to its reply.root when it has one, otherwise to the " +
+      "post's own uri/cid.",
+    inputSchema: {
+      type: "object",
+      required: ["q"],
+      properties: {
+        q: { type: "string", description: "Search query; supports Bluesky search syntax" },
+        sort: { type: "string", enum: ["latest", "top"], description: "Result order (default latest)" },
+        since: { type: "string", description: "Only posts at or after this ISO 8601 datetime" },
+        until: { type: "string", description: "Only posts before this ISO 8601 datetime" },
+        lang: { type: "string", description: "Language code, for example en" },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "Posts per page (default 25)" },
+        cursor: { type: "string", description: "Cursor from the previous page" },
+        account: {
+          type: "string",
+          description:
+            "DID or handle from list_accounts to search as. Optional: defaults to your only " +
+            "account, or your only account besides the platform's own.",
         },
       },
     },
@@ -318,7 +352,7 @@ const TOOLS = [
       destructiveHint: tool.name === "delete_record",
       idempotentHint: false,
     } : {}),
-    openWorldHint: WRITE_TOOLS.has(tool.name) || tool.name === "list_post_engagement",
+    openWorldHint: WRITE_TOOLS.has(tool.name) || OPEN_WORLD_READS.has(tool.name),
   },
 }));
 
@@ -425,6 +459,13 @@ async function callTool(
       }
       case "get_site_analytics": {
         const result = await getSiteAnalyticsTool(email, args as unknown as SiteOverviewInput);
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(result) }],
+          structuredContent: result,
+        };
+      }
+      case "search_posts": {
+        const result = await searchPostsTool(email, args as unknown as SearchPostsInput);
         return {
           content: [{ type: "text" as const, text: JSON.stringify(result) }],
           structuredContent: result,

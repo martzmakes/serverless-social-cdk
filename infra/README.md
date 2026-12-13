@@ -187,6 +187,23 @@ Use the stack's `McpUrl` output as the Streamable HTTP endpoint. Sign in through
 - The server asks connecting clients for `mcp:read mcp:tools`, which authorizes the account and analytics tools plus publishing and record deletion. The OAuth consent screen displays those permissions.
 - A client that requests `mcp:read` alone, or no scope, receives a read-only grant and a tool list without the publishing tools.
 
+| Tool | Access | What it does |
+| --- | --- | --- |
+| `list_accounts` | Read | Lists the publishing identities the signed-in user can use. |
+| `whoami` | Read | Returns the signed-in email, its identities, and sign-in times. |
+| `search_posts` | Read | Searches public Bluesky posts as one of your identities and leaves out that identity's own posts. |
+| `list_post_engagement` | Read | Current likes, reposts, and replies for an identity's posts. |
+| `get_engagement_trends` | Read | Daily engagement history for a post or an identity. |
+| `get_page_views` | Read | Page views per published article. |
+| `get_site_analytics` | Read | Site overview for the last 7, 30, or 90 days. |
+| `create_post` | Publish | Writes a short post, optionally with images or as a reply. |
+| `create_longform` | Publish | Publishes a longform article. |
+| `delete_record` | Publish | Deletes a post or article. |
+
+`search_posts` takes `q` with [Bluesky search syntax](https://bsky.social/about/blog/05-31-2024-search), plus optional `sort` (`latest` or `top`), `since`, `until`, `lang`, `limit` (1 to 50, default 25), `cursor`, and `account`. Without `account` it searches as your only identity, or your only identity besides the platform's own. Each result has the post's `uri`, `cid`, author, text, timestamps, and like, reply, and repost counts, plus `reply.root` and `reply.parent` when the post is a reply. The response also carries the next `cursor`. The search runs against the Bluesky AppView with a service token from this PDS for the chosen identity. A failed search reports the AppView's status and message, and a rate limit includes `retry_after_seconds`.
+
+To reply to a search result, call `create_post` with `reply_to`. Set `parent_uri` and `parent_cid` to the result's `uri` and `cid`. Set `root_uri` and `root_cid` to the result's `reply.root` when it has one, and to the result's own `uri` and `cid` otherwise.
+
 The authorization server advertises S256 PKCE at `/.well-known/oauth-authorization-server/mcp`. The protected resource document is at `/.well-known/oauth-protected-resource/mcp`. These routes belong to MCP. The AT Protocol authorization flow keeps its own discovery endpoints.
 
 MCP access tokens bind the issuer and audience to the canonical MCP URL and expire after one hour. Refresh tokens are bound to the client and resource and rotate on use. Existing connections must authorize again after upgrading from the earlier shared-token implementation. Browser sign-in continues to use its app session.

@@ -118,6 +118,9 @@ describe("MCP OAuth and transport", () => {
     await expect(verifyJwt(access)).rejects.toThrow();
     const catalog = await rpc(access, "tools/list");
     expect(json(catalog).result.tools.map((tool: { name: string }) => tool.name)).toContain("get_page_views");
+    expect(json(catalog).result.tools.map((tool: { name: string }) => tool.name)).toContain("search_posts");
+    expect(json(catalog).result.tools.find((tool: { name: string }) => tool.name === "search_posts").annotations)
+      .toMatchObject({ readOnlyHint: true, openWorldHint: true });
     expect(json(catalog).result.tools.map((tool: { name: string }) => tool.name)).not.toContain("create_post");
     const rejected = await rpc(access, "tools/call", { name: "create_post" });
     expect(rejected.statusCode).toBe(403);
